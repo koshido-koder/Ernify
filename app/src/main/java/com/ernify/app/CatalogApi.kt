@@ -144,7 +144,7 @@ object CatalogApi {
 
     private fun tvmazeTop(): List<MediaItemData> {
         val array = getArray("https://api.tvmaze.com/shows?page=0")
-        return (0 until array.length()).mapNotNull { parseTvmaze(array.optJSONObject(i) ?: return@mapNotNull null) }.take(40)
+        return (0 until array.length()).mapNotNull { i -> parseTvmaze(array.optJSONObject(i) ?: return@mapNotNull null) }.take(40)
     }
 
     private fun parseTvmaze(o: JSONObject): MediaItemData? {
