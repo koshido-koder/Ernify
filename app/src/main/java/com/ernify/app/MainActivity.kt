@@ -301,7 +301,7 @@ private fun DetailScreen(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.ArrowBack, null, tint = Lime, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 12.dp).size(20.dp))
-            Text(text("back", language), color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack).padding(start = 8.dp, vertical = 12.dp))
+            Text(text("back", language), color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack).padding(start = 8.dp, top = 12.dp, bottom = 12.dp))
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
