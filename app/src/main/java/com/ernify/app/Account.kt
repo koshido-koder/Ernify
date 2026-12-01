@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -220,7 +221,7 @@ fun ProfileScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val favoritesCount = remember {
         context.getSharedPreferences("ernify_preferences", Context.MODE_PRIVATE)
-            .getStringSet("favorites", emptySet())?.size ?: 0
+            .getStringSet("favorites", emptySet<String>())?.size ?: 0
     }
     var editName by remember { mutableStateOf(AccountStore.name) }
     var savedNote by remember { mutableStateOf<String?>(null) }
