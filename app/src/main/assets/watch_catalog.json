@@ -1,0 +1,13 @@
+[
+  {
+    "id": "big-buck-bunny",
+    "type": "ФИЛЬМ",
+    "title": "Big Buck Bunny",
+    "year": "2008",
+    "rating": 0,
+    "description": "Открытый короткометражный мультфильм студии Blender Foundation, распространяется по лицензии Creative Commons.",
+    "poster": "",
+    "backdrop": "",
+    "stream_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+  }
+]

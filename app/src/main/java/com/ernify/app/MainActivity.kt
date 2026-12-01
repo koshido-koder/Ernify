@@ -76,7 +76,7 @@ private val categories = listOf(
     Category("Главная", "Главная", "Home"), Category("Фильмы", "Фильмы", "Movies"),
     Category("Сериалы", "Сериалы", "Series"), Category("Аниме", "Аниме", "Anime"),
     Category("Мультфильмы", "Мультфильмы", "Cartoons"), Category("Документальные", "Документальные", "Documentaries"),
-    Category("Музыка", "Музыка", "Music"), Category("Избранное", "Избранное", "Favorites")
+    Category("Музыка", "Музыка", "Music"), Category("Избранное", "Избранное", "Favorites"), Category("Смотреть", "Смотреть", "Watch")
 )
 
 class MainActivity : ComponentActivity() {
@@ -241,7 +241,10 @@ private fun ErnifyMainScreen() {
                         tab = category.id
                         selected = null
                         query = ""
-                        if (category.id == "Избранное") {
+                        if (category.id == "Смотреть") {
+                            results = WatchCatalog.load(context)
+                            message = if (results.isEmpty()) "Каталог пуст: добавь ссылки в assets/watch_catalog.json" else "Смотреть онлайн"
+                        } else if (category.id == "Избранное") {
                             results = results.filter { it.id in favorites }
                             message = text("favorites", language)
                         } else loadCatalog(category.id, "")
