@@ -40,6 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -289,6 +294,9 @@ private fun DetailScreen(
 ) {
     var description by remember(item.id, descriptionLanguage) { mutableStateOf(item.overview) }
     var translating by remember(item.id, descriptionLanguage) { mutableStateOf(false) }
+    var entered by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.id) { entered = true }
+    val heroAlpha by animateFloatAsState(targetValue = if (entered) 1f else 0f, animationSpec = tween(700), label = "heroAlpha")
     LaunchedEffect(item.id, descriptionLanguage) {
         description = item.overview
         if (item.overview.isNotBlank() && descriptionLanguage == "ru") {
@@ -305,7 +313,7 @@ private fun DetailScreen(
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(22.dp)).background(SurfaceRaised)) {
+                Box(Modifier.fillMaxWidth().height(220.dp).graphicsLayer { alpha = heroAlpha; translationY = (1f - heroAlpha) * 40f }.clip(RoundedCornerShape(22.dp)).background(SurfaceRaised)) {
                     AsyncImage(model = item.backdropUrl ?: item.posterUrl, contentDescription = item.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                         error = painterResource(R.drawable.ernify_mark), fallback = painterResource(R.drawable.ernify_mark))
                     Box(Modifier.fillMaxSize().background(Color(0x44090B08)))
@@ -315,7 +323,7 @@ private fun DetailScreen(
                 Text("${item.year.ifBlank { "—" }}  ·  ${if (item.rating > 0) "★ ${"%.1f".format(item.rating)}" else item.subtitle.orEmpty()}", color = Lime, fontSize = 13.sp)
                 if (translating) Text("Переводим описание…", color = Muted, fontSize = 11.sp)
                 Text(description.ifBlank { text("no_description", language) }, color = Color(0xFFBFC5B7), fontSize = 14.sp, lineHeight = 22.sp)
-                Button(onClick = { onPlay(item) }, colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Background), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                GradientButton(onClick = { onPlay(item) }) {
                     Icon(if (item.streamUrl != null) Icons.Default.PlayArrow else Icons.Default.Search, null)
                     Spacer(Modifier.width(8.dp))
                     Text(if (item.streamUrl != null) text("listen_preview", language) else text("find_watch", language), fontWeight = FontWeight.Bold)
@@ -420,5 +428,29 @@ private fun text(key: String, language: String): String {
         "account_note" -> if (en) "Settings and favorites work locally without signing in. Google account sync will be enabled after secure sign-in is configured." else "Настройки и избранное работают локально без входа. Синхронизация Google появится после подключения безопасной авторизации."
         "settings_local_note" -> if (en) "Settings and favorites are saved on this device. Quality preference will apply when an adaptive video provider is connected. Sign-in is optional and does not disable settings." else "Настройки и избранное сохраняются на устройстве. Предпочтение качества начнёт влиять на видео после подключения адаптивного источника. Вход необязателен и не отключает настройки."
         else -> key
+    }
+}
+
+@Composable
+private fun GradientButton(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f),
+        label = "pressScale"
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(15.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFFE6F7A8), Lime, Color(0xFF9CB83A))))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Background) { content() }
     }
 }
