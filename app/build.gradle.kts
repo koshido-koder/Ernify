@@ -15,6 +15,7 @@ android {
         versionCode = 2
         versionName = "0.2.0"
         buildConfigField("String", "TMDB_API_KEY", "\"" + (System.getenv("TMDB_API_KEY") ?: rootProject.file("local.properties").takeIf { it.exists() }?.readLines()?.firstOrNull { it.startsWith("tmdb.api.key=") }?.substringAfter("=") ?: "") + "\"")
+        buildConfigField("String", "TMDB_API_KEY", "\"" + (System.getenv("TMDB_API_KEY") ?: rootProject.file("local.properties").takeIf { it.exists() }?.readLines()?.firstOrNull { it.startsWith("tmdb.api.key=") }?.substringAfter("=") ?: "") + "\"")
     }
 
     buildFeatures {
