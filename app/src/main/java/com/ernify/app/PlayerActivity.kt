@@ -42,6 +42,7 @@ class PlayerActivity : ComponentActivity() {
 
     companion object {
     const val EXTRA_STREAM_URL = "com.ernify.app.STREAM_URL"
+    const val EXTRA_TITLE = "com.ernify.app.STREAM_TITLE"
     }
 }
 

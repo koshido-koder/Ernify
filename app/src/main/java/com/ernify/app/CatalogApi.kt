@@ -26,11 +26,15 @@ object CatalogApi {
             "Фильмы" -> tasks += { cinemetaSearch("movie", encoded) }
             "Сериалы" -> { tasks += { cinemetaSearch("series", encoded) }; tasks += { tvmazeSearch(encoded) } }
             "Аниме" -> tasks += { anilistSearch(query) }
+            "Музыка" -> tasks += { deezerSearch(query) }
+            "Мультфильмы" -> { tasks += { cinemetaGenreSearch("movie", "Animation", encoded) }; tasks += { cinemetaGenreSearch("series", "Animation", encoded) } }
+            "Документальные" -> { tasks += { cinemetaGenreSearch("movie", "Documentary", encoded) }; tasks += { cinemetaGenreSearch("series", "Documentary", encoded) } }
             else -> {
                 tasks += { cinemetaSearch("movie", encoded) }
                 tasks += { cinemetaSearch("series", encoded) }
                 tasks += { tvmazeSearch(encoded) }
                 tasks += { anilistSearch(query) }
+                tasks += { deezerSearch(query) }
             }
         }
         return runSources(tasks)
@@ -41,9 +45,66 @@ object CatalogApi {
             "Фильмы" -> listOf<() -> List<MediaItemData>>({ cinemetaTop("movie") })
             "Сериалы" -> listOf<() -> List<MediaItemData>>({ cinemetaTop("series") }, { tvmazeTop() })
             "Аниме" -> listOf<() -> List<MediaItemData>>({ anilistPopular() })
+            "Музыка" -> listOf<() -> List<MediaItemData>>({ deezerChart() })
+            "Мультфильмы" -> listOf<() -> List<MediaItemData>>({ cinemetaGenre("movie", "Animation") }, { cinemetaGenre("series", "Animation") })
+            "Документальные" -> listOf<() -> List<MediaItemData>>({ cinemetaGenre("movie", "Documentary") }, { cinemetaGenre("series", "Documentary") })
             else -> listOf<() -> List<MediaItemData>>({ cinemetaTop("movie") }, { cinemetaTop("series") }, { tvmazeTop() }, { anilistPopular() })
         }
         return runSources(tasks)
+    }
+
+    /** Translate metadata descriptions on demand. If the free translation endpoint is unavailable,
+     * the caller keeps the original description rather than hiding it. */
+    fun translateDescription(description: String, targetLanguage: String): String? {
+        if (description.isBlank() || targetLanguage !in setOf("ru", "en")) return null
+        val cleaned = description.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(450)
+        val sourceLanguage = if (Regex("[А-Яа-яЁё]").containsMatchIn(cleaned)) "ru" else "en"
+        if (sourceLanguage == targetLanguage) return cleaned
+        val encoded = URLEncoder.encode(cleaned, "UTF-8")
+        val url = "https://api.mymemory.translated.net/get?q=$encoded&langpair=$sourceLanguage%7C$targetLanguage"
+        return try {
+            val json = getJson(url)
+            json.optJSONObject("responseData")?.optString("translatedText")?.takeIf { it.isNotBlank() && !it.equals("NO QUERY SPECIFIED", true) }
+        } catch (_: Exception) { null }
+    }
+
+    private fun cinemetaGenre(type: String, genre: String): List<MediaItemData> {
+        val encodedGenre = URLEncoder.encode(genre, "UTF-8")
+        val json = getJson("https://v3-cinemeta.strem.io/catalog/$type/top/genre=$encodedGenre.json")
+        return parseCinemeta(json.optJSONArray("metas"), if (type == "series") "СЕРИАЛ" else "ФИЛЬМ")
+    }
+
+    private fun cinemetaGenreSearch(type: String, genre: String, encodedQuery: String): List<MediaItemData> {
+        val encodedGenre = URLEncoder.encode(genre, "UTF-8")
+        val json = getJson("https://v3-cinemeta.strem.io/catalog/$type/top/genre=$encodedGenre/search=$encodedQuery.json")
+        return parseCinemeta(json.optJSONArray("metas"), if (type == "series") "СЕРИАЛ" else "ФИЛЬМ")
+    }
+
+    private fun deezerSearch(query: String): List<MediaItemData> {
+        if (query.isBlank()) return deezerChart()
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        return parseDeezer(getJson("https://api.deezer.com/search?q=$encoded&limit=30").optJSONArray("data"))
+    }
+
+    private fun deezerChart(): List<MediaItemData> = parseDeezer(getJson("https://api.deezer.com/chart/0/tracks?limit=30").optJSONObject("tracks")?.optJSONArray("data"))
+
+    private fun parseDeezer(array: JSONArray?): List<MediaItemData> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { i ->
+            val track = array.optJSONObject(i) ?: return@mapNotNull null
+            val title = track.optString("title").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val artist = track.optJSONObject("artist")?.optString("name").orEmpty()
+            val album = track.optJSONObject("album")
+            val cover = album?.optString("cover_xl")?.takeIf { it.startsWith("http") }
+                ?: album?.optString("cover_big")?.takeIf { it.startsWith("http") }
+            val preview = track.optString("preview").takeIf { it.startsWith("https://") }
+            MediaItemData(
+                id = "deezer:${track.optLong("id")}", mediaType = "ПЕСНЯ", title = title,
+                overview = "${artist}. ${album?.optString("title").orEmpty()}".trim().trim('.'),
+                posterPath = cover, backdropPath = cover, year = track.optString("release_date").take(4), rating = 0.0,
+                streamUrl = preview, subtitle = artist
+            )
+        }
     }
 
     private fun runSources(tasks: List<() -> List<MediaItemData>>): List<MediaItemData> {
@@ -83,7 +144,7 @@ object CatalogApi {
 
     private fun tvmazeTop(): List<MediaItemData> {
         val array = getArray("https://api.tvmaze.com/shows?page=0")
-        return (0 until array.length()).mapNotNull { i -> parseTvmaze(array.optJSONObject(i) ?: return@mapNotNull null) }.take(40)
+        return (0 until array.length()).mapNotNull { parseTvmaze(array.optJSONObject(i) ?: return@mapNotNull null) }.take(40)
     }
 
     private fun parseTvmaze(o: JSONObject): MediaItemData? {

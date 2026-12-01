@@ -1,47 +1,24 @@
-# Ernify — Android MVP (free catalog search)
+# Ernify 0.2.0
 
-Native Android app written in Kotlin + Jetpack Compose. Black/lime Ernify identity based on the supplied logo.
+Dark cinema discovery app with a lime accent. Android project built with Kotlin, Jetpack Compose and Media3.
 
-## Free catalog sources (no TMDB key required)
+## Included in this update
+- New lime/black layout with poster cards and image fallbacks.
+- Rotating Ernify mark splash screen.
+- Settings screen: interface language (Russian/English), description language, and playback-quality preference.
+- Local settings and favorites persist on the device and do not require signing in.
+- Categories: Home, Movies, Series, Anime, Cartoons, Documentaries, Music and Favorites.
+- Free public metadata catalogs: Cinemeta, TVmaze, AniList and Deezer public catalog.
+- Deezer tracks provide short previews when a preview URL is available.
+- Descriptions on visible cards and details can be translated between Russian and English on demand using a free translation endpoint; original text remains if translation fails or the endpoint is rate-limited.
+- Find-where-to-watch opens JustWatch search for the title.
+- GitHub Actions workflow builds a debug APK and uploads it as an artifact.
 
-- **Cinemeta** — movie and series metadata/search: `https://v3-cinemeta.strem.io`
-- **TVmaze** — TV show search and catalog: `https://api.tvmaze.com` (free public API; respect its usage policy)
-- **AniList** — anime search and popular anime via GraphQL: `https://graphql.anilist.co`
+## Important limitations
+- Metadata APIs do not host full movies or series. Full in-app playback requires a licensed streaming provider or stream URL integration. The title search button currently opens JustWatch to find legal availability.
+- Music playback uses short preview URLs returned by Deezer, not full tracks.
+- Google sign-in and cloud account sync are not configured yet. Settings and favorites work locally without login.
+- Playback quality is stored as a preference; it becomes effective when an adaptive video provider is integrated.
 
-The app queries these catalogs in parallel-ish sequential calls and merges results, removing duplicates by provider ID. A provider may be temporarily unavailable; other sources still return results. APIs are public and may have rate limits, availability changes, or terms/attribution requirements. This is metadata search only, not a source of full video streams.
-
-## Build in Termux
-
-Requires Java 17 and an Android SDK with platform 36/build tools installed. If your SDK path differs, update `sdk.dir` in `local.properties`.
-
-```bash
-pkg update
-pkg install openjdk-17 curl unzip
-cd ~/Ernify
-curl -L https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle-8.13.zip
-unzip -q gradle-8.13.zip
-./gradle-8.13/bin/gradle assembleDebug
-```
-
-APK: `app/build/outputs/apk/debug/app-debug.apk`
-
-Copy to Downloads:
-
-```bash
-cp app/build/outputs/apk/debug/app-debug.apk ~/storage/downloads/Ernify.apk
-```
-
-## Playback
-
-The app currently displays catalog information, posters, descriptions and ratings. It does not include movies/episodes. The Media3 player can play a stream URL only when supplied by a legal provider or backend that has permission to distribute that content. Do not use unauthorized streams.
-
-## Current MVP limits
-
-- Favorites are in-memory and reset when the process restarts.
-- Search is based on the three free public metadata APIs listed above; results and language coverage vary by provider.
-- No Google/Telegram account login, synced watch history, subtitle/audio selection, or streaming provider yet.
-- Keep provider attribution and terms in mind before public release.
-
-
-## App icon
-The app mark and Android launcher icon use the user-provided lime Ernify E avatar.
+## Build
+Push to `main` or run the `Build Ernify APK` workflow manually in GitHub Actions. Download `Ernify-APK` from the workflow artifacts.
