@@ -82,6 +82,7 @@ private val categories = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AccountStore.init(this)
         setContent { ErnifyApp() }
     }
 }
@@ -108,8 +109,8 @@ fun ErnifyApp() {
     LaunchedEffect(Unit) { delay(1450); splash = false }
     MaterialTheme(colorScheme = darkColorScheme(primary = Lime, background = Background, surface = Surface)) {
         Box(Modifier.fillMaxSize()) {
-            if (splash) SplashScreen() else ErnifyMainScreen()
-            SnowOverlay()
+            if (splash) SplashScreen() else if (!AccountStore.signedIn) AuthScreen() else ErnifyMainScreen()
+            if (AccountStore.snowEnabled) SnowOverlay()
         }
     }
 }
@@ -150,6 +151,7 @@ private fun ErnifyMainScreen() {
     var message by remember { mutableStateOf("Подборка для тебя") }
     var tab by remember { mutableStateOf("Главная") }
     var settingsOpen by remember { mutableStateOf(false) }
+    var profileOpen by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(prefs.getString("language", "ru") ?: "ru") }
     var descriptionLanguage by remember { mutableStateOf(prefs.getString("description_language", "ru") ?: "ru") }
     var quality by remember { mutableStateOf(prefs.getString("quality", "Авто") ?: "Авто") }
@@ -201,6 +203,12 @@ private fun ErnifyMainScreen() {
                 Text(text("tagline", language), color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
             }
             Surface(color = Surface, shape = CircleShape) {
+                IconButton(onClick = { profileOpen = true }) {
+                    Image(painterResource(AccountStore.avatarRes()), null, Modifier.size(28.dp))
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Surface(color = Surface, shape = CircleShape) {
                 IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Default.Settings, text("settings", language), tint = Lime) }
             }
         }
@@ -248,7 +256,9 @@ private fun ErnifyMainScreen() {
             }
         }
 
-        if (settingsOpen) {
+        if (profileOpen) {
+            ProfileScreen(onBack = { profileOpen = false })
+        } else if (settingsOpen) {
             SettingsScreen(
                 language = language, descriptionLanguage = descriptionLanguage, quality = quality,
                 onLanguage = { language = it; prefs.edit().putString("language", it).apply(); loadCatalog(tab, query) },
@@ -464,7 +474,7 @@ private fun text(key: String, language: String): String {
 }
 
 @Composable
-private fun GradientButton(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+internal fun GradientButton(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
