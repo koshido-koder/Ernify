@@ -40,6 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.withFrameNanos
+import kotlin.math.sin
+import kotlin.random.Random
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -102,7 +107,10 @@ fun ErnifyApp() {
     var splash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { delay(1450); splash = false }
     MaterialTheme(colorScheme = darkColorScheme(primary = Lime, background = Background, surface = Surface)) {
-        if (splash) SplashScreen() else ErnifyMainScreen()
+        Box(Modifier.fillMaxSize()) {
+            if (splash) SplashScreen() else ErnifyMainScreen()
+            SnowOverlay()
+        }
     }
 }
 
@@ -120,6 +128,8 @@ private fun SplashScreen() {
                 modifier = Modifier.size(88.dp).graphicsLayer { rotationZ = rotation }, contentScale = ContentScale.Fit
             )
             Spacer(Modifier.height(24.dp))
+            Image(painter = painterResource(R.drawable.ic_snowflake), contentDescription = null, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.height(10.dp))
             Text("ERNIFY", color = Lime, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
             Spacer(Modifier.height(8.dp))
             Text("ТВОЯ КИНОТЕРРИТОРИЯ", color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp)
@@ -183,7 +193,11 @@ private fun ErnifyMainScreen() {
             Image(painterResource(R.drawable.ernify_mark), null, Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)), contentScale = ContentScale.Fit)
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
-                Text("ERNIFY", color = Lime, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("ERNIFY", color = Lime, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Spacer(Modifier.width(6.dp))
+                    Image(painterResource(R.drawable.ic_snowflake), null, Modifier.size(16.dp))
+                }
                 Text(text("tagline", language), color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
             }
             Surface(color = Surface, shape = CircleShape) {
@@ -200,10 +214,21 @@ private fun ErnifyMainScreen() {
             Text(text("search", language), color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { runSearch() }.padding(start = 10.dp))
         }
 
+        if (tab == "Главная") Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF1E2E22), Color(0xFF13160F), Color(0xFF2B2216)))).padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Новогодняя подборка", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(3.dp))
+                    Text("Фильмы и сериалы к празднику", color = Muted, fontSize = 11.sp)
+                }
+                Image(painterResource(R.drawable.ic_snowflake), null, Modifier.size(32.dp))
+            }
+        }
+        Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 13.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             categories.forEach { category ->
                 val active = tab == category.id
-                Text(category.label(language), color = if (active) Background else Muted, fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                Row(verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(if (active) Lime else Surface).clickable {
                         tab = category.id
                         selected = null
@@ -212,7 +237,14 @@ private fun ErnifyMainScreen() {
                             results = results.filter { it.id in favorites }
                             message = text("favorites", language)
                         } else loadCatalog(category.id, "")
-                    }.padding(horizontal = 14.dp, vertical = 10.dp))
+                    }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    if (active) {
+                        Image(painterResource(R.drawable.ic_tree), null, Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(category.label(language), color = if (active) Background else Muted, fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                }
             }
         }
 
@@ -452,5 +484,52 @@ private fun GradientButton(onClick: () -> Unit, content: @Composable RowScope.()
         verticalAlignment = Alignment.CenterVertically
     ) {
         CompositionLocalProvider(LocalContentColor provides Background) { content() }
+    }
+}
+
+private class SnowFlake(var x: Float, var y: Float, val radius: Float, val speed: Float, val sway: Float, val phase: Float)
+
+@Composable
+private fun SnowOverlay() {
+    val flakes = remember {
+        List(60) {
+            SnowFlake(
+                x = Random.nextFloat(),
+                y = Random.nextFloat(),
+                radius = 1.2f + Random.nextFloat() * 2.6f,
+                speed = 0.04f + Random.nextFloat() * 0.07f,
+                sway = 0.02f + Random.nextFloat() * 0.04f,
+                phase = Random.nextFloat() * 6.28f
+            )
+        }
+    }
+    var frame by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        var last = 0L
+        while (true) {
+            withFrameNanos { now ->
+                val dt = if (last == 0L) 0.016f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
+                last = now
+                flakes.forEach { f ->
+                    f.y += f.speed * dt
+                    f.x += sin(f.phase + f.y * 6f) * f.sway * dt
+                    if (f.y > 1.02f) {
+                        f.y = -0.02f
+                        f.x = Random.nextFloat()
+                    }
+                }
+            }
+            frame++
+        }
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        val tick = frame
+        flakes.forEach { f ->
+            drawCircle(
+                color = Color.White.copy(alpha = 0.55f),
+                radius = f.radius.dp.toPx(),
+                center = Offset(f.x * size.width, f.y * size.height)
+            )
+        }
     }
 }
